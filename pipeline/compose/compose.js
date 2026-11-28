@@ -16,7 +16,8 @@ const Audio = require('./lib/audio.js');
 
 const HERE = __dirname;
 const args = process.argv.slice(2);
-const cfgPath = path.resolve(args[0] || '');
+// the compose.json may sit anywhere in argv (pipeline/ep.js puts flags first)
+const cfgPath = path.resolve(args.find((a) => /\.json$/i.test(a)) || args[0] || '');
 if (!fs.existsSync(cfgPath)) { console.error('usage: node compose.js <compose.json> [--job main|teaser|all]'); process.exit(1); }
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i < 0 ? def : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 const JOB = opt('job', 'all');
@@ -25,9 +26,61 @@ const CFG = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 const EP = path.dirname(cfgPath);
 const R = (p) => path.resolve(EP, p);
 const FPS = CFG.fps || 30;
+// --out <file.mp4> writes the main job (and its contact sheet) elsewhere, so a draft never overwrites the delivered export
+const MAIN_OUT = opt('out', null) ? path.resolve(String(opt('out'))) : R(CFG.outputs.main);
 const CACHE = R(CFG.cache || 'render/compose_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
+
+// ---------------------------------------------------------------- asset fingerprints (scene cache key)
+// A scene piece is re-captured when any file or image-sequence folder its config points at changes
+// (member PNG sequences, stock clips, photos), not only when the config text changes.
+// Before this, re-rendering a member clip kept the stale cached scene until compose_cache was deleted by hand.
+let ROOT = EP;
+while (!fs.existsSync(path.join(ROOT, 'package.json')) && path.dirname(ROOT) !== ROOT) ROOT = path.dirname(ROOT);
+const _fp = new Map();
+function fingerprint(p) {
+  if (_fp.has(p)) return _fp.get(p);
+  let v = null;
+  try {
+    const st = fs.statSync(p);
+    if (st.isFile()) v = `${st.size}:${Math.round(st.mtimeMs)}`;
+    else if (st.isDirectory()) {
+      let n = 0, size = 0, mt = 0;
+      for (const f of fs.readdirSync(p)) {
+        const s = fs.statSync(path.join(p, f));
+        if (!s.isFile()) continue;
+        n++; size += s.size; mt = Math.max(mt, s.mtimeMs);
+      }
+      v = `d${n}:${size}:${Math.round(mt)}`;
+    }
+  } catch { v = null; }
+  _fp.set(p, v);
+  return v;
+}
+function resolveAsset(rel) {
+  const stockDir = R(CFG.stockDir || '../../assets/stock');
+  for (const base of [EP, stockDir, ROOT]) {
+    const p = path.resolve(base, rel);
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+function assetStamp(sc) {
+  const out = [];
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return;
+    for (const [k, v] of Object.entries(o)) {
+      if (typeof v === 'string' && v.length < 400 && !/^(https?:|data:|#|linear-|radial-|oklch|rgb)/.test(v) &&
+          (/\.(png|jpe?g|webp|gif|svg|mp4|webm|mov|json|riv)$/i.test(v) || ['seq', 'file', 'src', 'image', 'img', 'photo'].includes(k))) {
+        const p = resolveAsset(v);
+        if (p) out.push([v, fingerprint(p)]);
+      } else if (typeof v === 'object') walk(v);
+    }
+  };
+  walk(sc);
+  return out;
+}
 
 function ff(argv, label) {
   const r = spawnSync(FF, ['-hide_banner', '-loglevel', 'error', '-y', ...argv], { stdio: ['ignore', 'inherit', 'inherit'], maxBuffer: 1 << 26 });
@@ -123,7 +176,7 @@ function prepStock(sc, layout, W, H, key) {
 function mainJob() {
   const LAY = CFG.layout || '16x9', L = CFG.layouts[LAY];
   return {
-    name: 'main', layout: LAY, W: L.W, H: L.H, out: R(CFG.outputs.main),
+    name: 'main', layout: LAY, W: L.W, H: L.H, out: MAIN_OUT,
     segments: [{ from: 0, to: CFG.duration, scenes: SCENES.map((s) => s.id) }],
     nubuKeys: CFG.nubuKeys, modes: L.nubuModes, tags: CFG.tags || [], subsLayout: L.subs, tagLayout: L.tag,
   };
@@ -171,7 +224,7 @@ async function capturePieces(browser, job, pieces, workers = 4) {
       const stock = prepStock(sc, job.layout, job.W, job.H, `${job.name}_${sc.id}`);
       // skip capture when nothing that affects this piece changed
       const srcFiles = ['scenes/' + sc.type + '.html', 'scenes/_runtime.js', 'scenes/_base.css', 'fonts/fonts.css', 'lib/track.js'].map((f) => fs.statSync(path.join(HERE, f)).mtimeMs);
-      const hash = require('crypto').createHash('sha1').update(JSON.stringify([sc, CFG.theme || null, CFG.themeDeco || null, pc.from, pc.to, pc.f0, pc.f1, job.layout, (() => { const K = job.nubuKeys || []; let prev = null; const inside = []; for (const k of K) { if (k.t <= pc.from - (k.dur || 0)) prev = k; else if (k.t <= pc.to) inside.push(k); } return [prev, ...inside]; })(), job.modes, srcFiles, stock && stock.stamp, stock && (stock.frames ? stock.frames.length : stock.image), DRAFT])).digest('hex');
+      const hash = require('crypto').createHash('sha1').update(JSON.stringify([sc, CFG.theme || null, CFG.themeDeco || null, pc.from, pc.to, pc.f0, pc.f1, job.layout, (() => { const K = job.nubuKeys || []; let prev = null; const inside = []; for (const k of K) { if (k.t <= pc.from - (k.dur || 0)) prev = k; else if (k.t <= pc.to) inside.push(k); } return [prev, ...inside]; })(), job.modes, srcFiles, stock && stock.stamp, assetStamp(sc), stock && (stock.frames ? stock.frames.length : stock.image), DRAFT])).digest('hex');
       if (!opt('fresh', false) && fs.existsSync(pc.file) && fs.existsSync(pc.file + '.hash') && fs.readFileSync(pc.file + '.hash', 'utf8') === hash) {
         done++; log(`  cached   ${path.basename(pc.file)} [${done}/${pieces.length}]`); continue;
       }
@@ -375,11 +428,12 @@ async function runJob(browser, job) {
     log('  audio: ' + JSON.stringify(mix.report) + ` (${((Date.now() - t2) / 1000).toFixed(0)}s)`);
   }
   composite(job, pieces, ui, mix && mix.full);
-  if (mix && CFG.outputs.nomusic) {
+  const sideOutputs = !opt('out', null); // a redirected draft does not touch the delivered side exports
+  if (mix && CFG.outputs.nomusic && sideOutputs) {
     ff(['-i', job.out, '-i', mix.nomusic, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', R(CFG.outputs.nomusic)], 'no-music version');
     log('  no-music version → ' + R(CFG.outputs.nomusic));
   }
-  if (CFG.outputs.preview && job.name === 'main') {
+  if (CFG.outputs.preview && job.name === 'main' && sideOutputs) {
     ff(['-i', job.out, '-vf', 'scale=720:1280:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', R(CFG.outputs.preview)], 'phone preview');
     log('  phone preview → ' + R(CFG.outputs.preview) + ' (' + (fs.statSync(R(CFG.outputs.preview)).size / 1048576).toFixed(1) + ' MB)');
   }
@@ -406,7 +460,7 @@ async function stills(times) {
 }
 
 function contact() {
-  const C = CFG.contact, src = R(CFG.outputs.main), out = R(CFG.outputs.contact);
+  const C = CFG.contact, src = MAIN_OUT, out = opt('out', null) ? MAIN_OUT.replace(/\.mp4$/i, '') + '_contact.png' : R(CFG.outputs.contact);
   const L = CFG.layouts[CFG.layout || '16x9'], TW = Math.round(L.W / 3), TH = Math.round(L.H / 3);
   const dir = path.join(CACHE, 'contact'); fs.mkdirSync(dir, { recursive: true });
   const files = C.map((c, i) => {

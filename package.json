@@ -7,6 +7,11 @@
     "doc": "docs"
   },
   "scripts": {
+    "ep": "node pipeline/ep.js",
+    "ep:check": "node pipeline/ep.js check",
+    "ep:stills": "node pipeline/ep.js stills",
+    "ep:draft": "node pipeline/ep.js draft",
+    "ep:final": "node pipeline/ep.js final",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
