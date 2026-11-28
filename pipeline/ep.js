@@ -77,9 +77,8 @@ switch (cmd) {
     // drafts go to render/_ep_draft.mp4 (+ _ep_draft_contact.png) and never overwrite the export
     const out = path.join(epDir, 'render', '_ep_draft.mp4');
     const cache = path.join(epDir, 'render', 'compose_cache_draft');
-    const s = run(COMPOSE, ['--job', 'main', '--draft', '--out', out, '--cache', cache, cfgPath]);
-    if (s) process.exit(s);
-    process.exit(run(COMPOSE, ['--contact', '--out', out, '--cache', cache, cfgPath]));
+    // compose.js builds the contact sheet itself after the main job
+    process.exit(run(COMPOSE, ['--job', 'main', '--draft', '--out', out, '--cache', cache, cfgPath]));
   }
   case 'final': {
     if (run(CHECK, [cfgPath, '--quiet']) && !has('force')) die('ep-check has errors → fix them (or --force if the owner accepted them). No final render.');
@@ -88,9 +87,7 @@ switch (cmd) {
     const n = (fs.existsSync(logf) ? fs.readFileSync(logf, 'utf8').split('\n').filter(Boolean).length : 0) + 1;
     fs.appendFileSync(logf, `${new Date().toISOString()} final #${n}${has('force') ? ' (forced)' : ''}\n`);
     if (n > 2) console.warn(`⚠ final #${n} for this episode (target ≤ 2). Approve changes on stills/draft first.`);
-    const s = run(COMPOSE, ['--job', 'all', cfgPath]);
-    if (s) process.exit(s);
-    process.exit(run(COMPOSE, ['--contact', cfgPath]));
+    process.exit(run(COMPOSE, ['--job', 'all', cfgPath])); // + contact sheet
   }
   default:
     die('usage: ep <new|check|stills|draft|final|contact> <episode> — see docs/WORKFLOW.md');
