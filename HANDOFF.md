@@ -27,7 +27,7 @@ brief: `docs/CHANNEL-BRIEF.md` · การตัดสินใจ: `docs/DECIS
 4. ซีนแบบหนัง: สกิล `lemo-opuscar` → คลิป stock ใน `assets/stock/cine/` (`docs/CINEMATIC-SCENES.md`)
 
 ## กฎที่เจ้าของจับได้บ่อย (ส่วนใหญ่ `ep check` ตรวจให้แล้ว)
-- TTS เขียน **นูหบุ** (ห้าม NUBU/นูบุ ในข้อความเสียง) · ข้อความ hook/หัวข้อใหญ่ **จัดกลาง**
+- TTS เขียน **นูบุ** แบบ EP01 (ห้าม NUBU = นูบู, ห้าม นูหบุ = นุ-หะ-บู) · ข้อความ hook/หัวข้อใหญ่ **จัดกลาง**
 - subject อยู่ y 220–1100 (ล่างโดนซับ+Nubu) · label ไม่ซ้ำซับ ไม่ซ้อนเวลา · การ์ดไม่ครอปหัว · ซีน 2D > 10 วิ ต้องมี cut/insert
 - ห้ามท่า holdMic · prop ใช้ Recraft ในสไตล์ตัวละคร (ไม่ใช่ SVG มือแบน)
 - cut-out: unmatte BAND ≤ 2 บนหัว · แขน JK แก้ด้วย `jungkook/tools/resample-arm.js` · บาง asset Rive เป็น ×0.7 — เทียบขนาดก่อนสลับ · เช็ค draw order ก่อนแก้ภาพ

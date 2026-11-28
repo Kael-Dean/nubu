@@ -69,12 +69,13 @@ const spokenBetween = (a, b) => {
 };
 
 // ---------------------------------------------------------------- 3. TTS pronunciation of the channel name
-// The TTS must say นูหบุ; NUBU / Nubu / นูบุ / นูบู are read wrongly (display text may still say NUBU).
-const BAD_NAME = /nubu|นูบุ|นูบู|หนูบุ/i;
+// The TTS text must spell the name นูบุ (as EP01). NUBU is read นูบู and นูหบุ is read นุ-หะ-บู
+// (owner rejected both in EP03). On-screen text may still say NUBU.
+const BAD_NAME = /nubu|นูหบุ|นูบู|หนูบุ/i;
 if (AL) {
   const said = AL.characters.join('');
   const m = said.match(BAD_NAME);
-  if (m) ERR('-', 'tts-name', `voice text contains "${m[0]}" — write นูหบุ for TTS`);
+  if (m) ERR('-', 'tts-name', `voice text contains "${m[0]}" — write นูบุ for TTS`);
 }
 if (CFG.voice) {
   const vdir = path.dirname(R(CFG.voice));
@@ -82,7 +83,7 @@ if (CFG.voice) {
     if (!/\.(txt|md)$/i.test(f)) continue;
     const t = fs.readFileSync(path.join(vdir, f), 'utf8');
     const m = t.match(BAD_NAME);
-    if (m) ERR('-', 'tts-name', `${path.basename(vdir)}/${f} contains "${m[0]}" — write นูหบุ for TTS`);
+    if (m) ERR('-', 'tts-name', `${path.basename(vdir)}/${f} contains "${m[0]}" — write นูบุ for TTS`);
   }
 }
 

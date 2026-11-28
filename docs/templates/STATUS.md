@@ -5,7 +5,7 @@
 | ขั้น | เซสชัน | ด่านอนุมัติ | สถานะ |
 |---|---|---|---|
 | 1 บท + shotlist | A | เจ้าของอนุมัติ SHOTLIST.md | [ ] |
-| 2 เสียง + compose.json | B | `npm run ep -- check` ไม่มี ERROR · ฟังเสียงชื่อ "นูหบุ" | [ ] |
+| 2 เสียง + compose.json | B | `npm run ep -- check` ไม่มี ERROR · ฟังเสียงชื่อ "นูบุ" | [ ] |
 | 3 stills | B | เจ้าของดูภาพนิ่งตามเวลา contact | [ ] |
 | 4 draft | C | เจ้าของดู contact sheet 1 ภาพ (+ crop ซูมขอบตัวละคร) | [ ] |
 | 5 final | C | ≤ 2 รอบ (`render/finals.log`) | [ ] |
