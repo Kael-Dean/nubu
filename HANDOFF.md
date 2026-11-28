@@ -7,6 +7,7 @@
 brief: `docs/CHANNEL-BRIEF.md` · การตัดสินใจ: `docs/DECISIONS.md` · สิทธิ์ภาพ: `docs/MEDIA-RIGHTS.md` (จดใน `assets/licensed-media/LOG.csv`)
 
 ## วิธีทำงาน (บังคับ) → `docs/WORKFLOW.md`
+- **งบ 1 คลิป ≤ 10% weekly** (ตาราง §0) · เช็ค `get_usage` ทุกต้นขั้นและก่อน render แล้วจดลง STATUS.md · งานตัวละครแยกงบ
 - 1 เซสชัน = 1 ขั้น (บท / เสียง+ประกอบ / QA+final / ตัวละครแยก) จบขั้นอัปเดต `episodes/<ep>/STATUS.md` แล้วเปิดเซสชันใหม่
 - รูปและลูป gen asset อยู่ใน subagent · ดูทั้งตอนด้วย contact sheet ใบเดียว
 - `npm run ep -- check <ep>` ก่อนทุก render · `ep final` ≤ 2 รอบต่อตอน
