@@ -28,7 +28,9 @@ const R = (p) => path.resolve(EP, p);
 const FPS = CFG.fps || 30;
 // --out <file.mp4> writes the main job (and its contact sheet) elsewhere, so a draft never overwrites the delivered export
 const MAIN_OUT = opt('out', null) ? path.resolve(String(opt('out'))) : R(CFG.outputs.main);
-const CACHE = R(CFG.cache || 'render/compose_cache');
+// --cache <dir>: separate cache (ep.js draft uses one, so draft-quality pieces never replace final ones
+// and a draft can run while a final of the same episode is rendering)
+const CACHE = opt('cache', null) ? path.resolve(String(opt('cache'))) : R(CFG.cache || 'render/compose_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 

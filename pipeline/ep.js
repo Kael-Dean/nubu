@@ -74,11 +74,12 @@ switch (cmd) {
     process.exit(run(COMPOSE, ['--contact', cfgPath]));
   case 'draft': {
     run(CHECK, [cfgPath, '--quiet']); // draft goes ahead with errors, so they can be seen in the picture
-    // drafts go to render/draft.mp4 (+ draft_contact.png) and never overwrite the export
-    const out = path.join(epDir, 'render', 'draft.mp4');
-    const s = run(COMPOSE, ['--job', 'main', '--draft', '--out', out, cfgPath]);
+    // drafts go to render/_ep_draft.mp4 (+ _ep_draft_contact.png) and never overwrite the export
+    const out = path.join(epDir, 'render', '_ep_draft.mp4');
+    const cache = path.join(epDir, 'render', 'compose_cache_draft');
+    const s = run(COMPOSE, ['--job', 'main', '--draft', '--out', out, '--cache', cache, cfgPath]);
     if (s) process.exit(s);
-    process.exit(run(COMPOSE, ['--contact', '--out', out, cfgPath]));
+    process.exit(run(COMPOSE, ['--contact', '--out', out, '--cache', cache, cfgPath]));
   }
   case 'final': {
     if (run(CHECK, [cfgPath, '--quiet']) && !has('force')) die('ep-check has errors → fix them (or --force if the owner accepted them). No final render.');
