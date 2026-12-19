@@ -1,0 +1,1 @@
+{"duration":4.5,"defaults":{"stance":"natural","gesture":"none","expression":"happy","headTurn":0,"talking":false,"bow":false},"events":[{"t":0.2,"set":{"gesture":"wave"}},{"t":1.2,"set":{"gesture":"none"}},{"t":1.6,"set":{"bow":true}}]}

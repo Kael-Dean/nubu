@@ -88,3 +88,41 @@ function cuesInWindow(toks, from, to, offset, opts) {
 }
 
 module.exports = { tokens, buildCues, cuesInWindow };
+
+// Spoken Thai numbers → digits for subtitle display (owner 2026-11-28: "หกสิบเก้า" must read "69").
+// Words come from Intl.Segmenter('th'); a run of number words is converted when it holds a unit (สิบ…ล้าน) together
+// with a digit word, or is a single digit word other than หนึ่ง (หนึ่ง is usually "a/one" as in "มุมหนึ่ง").
+// A unit alone ("หลายหมื่น", "นับพัน") and digit lists ("สองสาม") stay as words.
+const TH_DIG = { 'ศูนย์': 0, 'หนึ่ง': 1, 'เอ็ด': 1, 'สอง': 2, 'ยี่': 2, 'สาม': 3, 'สี่': 4, 'ห้า': 5, 'หก': 6, 'เจ็ด': 7, 'แปด': 8, 'เก้า': 9 };
+const TH_UNIT = { 'สิบ': 10, 'ร้อย': 100, 'พัน': 1000, 'หมื่น': 1e4, 'แสน': 1e5, 'ล้าน': 1e6 };
+const TH_NUMWORDS = Object.keys(TH_DIG).concat(Object.keys(TH_UNIT)).sort((a, b) => b.length - a.length);
+function splitNumWord(w) { // "หกสิบเก้า" may come as one segment: split it into number words, or null if it isn't one
+  const out = []; let r = w; while (r.length) { const k = TH_NUMWORDS.find((x) => r.startsWith(x)); if (!k) return null; out.push(k); r = r.slice(k.length); } return out;
+}
+function thaiNumberValue(ws) {
+  let total = 0, seg = 0, cur = 0;
+  for (const w of ws) {
+    if (w in TH_DIG) cur = TH_DIG[w];
+    else if (TH_UNIT[w] === 1e6) { total = (total + seg + cur) * 1e6; seg = 0; cur = 0; }
+    else { seg += (cur || 1) * TH_UNIT[w]; cur = 0; }
+  }
+  return total + seg + cur;
+}
+function thaiDigits(text) {
+  const seg = new Intl.Segmenter('th', { granularity: 'word' });
+  const words = [...seg.segment(text)].map((s) => s.segment);
+  let out = '', run = [];
+  const flush = () => {
+    if (!run.length) return;
+    const ws = run.flatMap((r) => r.ws);
+    const hasUnit = ws.some((w) => w in TH_UNIT), hasDig = ws.some((w) => w in TH_DIG);
+    const ok = (hasUnit && hasDig) || (ws.length === 1 && w1ok(ws[0])) || (hasUnit && ws.length > 1 && ws[0] === 'สิบ');
+    if (ok) { const v = thaiNumberValue(ws); out += (out && /[^\s]$/.test(out) ? ' ' : '') + v.toLocaleString('en-US') + '⁠'; }
+    else out += run.map((r) => r.raw).join('');
+    run = [];
+  };
+  const w1ok = (w) => w in TH_DIG && w !== 'หนึ่ง' && w !== 'เอ็ด' && w !== 'ยี่';
+  for (const w of words) { const ws = splitNumWord(w); if (ws) run.push({ raw: w, ws }); else { flush(); if (out.endsWith('⁠')) { out = out.slice(0, -1); if (!/^\s/.test(w)) out += ' '; } out += w; } }
+  flush(); return out.replace(/⁠/g, '');
+}
+module.exports.thaiDigits = thaiDigits;

@@ -1,0 +1,6 @@
+{"duration":10,"defaults":{"stance":"natural","gesture":"wave","expression":"happy","headTurn":-0.15,"talking":false},
+ "events":[{"t":0,"tween":{"headTurn":{"from":-0.15,"to":0.15,"dur":5,"ease":"sine"}}},
+  {"t":3.0,"set":{"gesture":"none"}},
+  {"t":4.0,"set":{"gesture":"fingerHeart"}},
+  {"t":5,"tween":{"headTurn":{"to":-0.15,"dur":5,"ease":"sine"}}},
+  {"t":7.0,"set":{"gesture":"peace"}}]}

@@ -195,6 +195,20 @@ function buildAudio(o) {
       `aresample=${SR},aformat=channel_layouts=mono,atrim=duration=${f(total)},asetpts=PTS-STARTPTS,volume='${expr}':eval=frame,afade=t=in:d=${M.fadeIn ?? 0.3},afade=t=out:st=${f(total - fo)}:d=${fo},apad,atrim=duration=${f(total)}`, music], 'music bed');
     report.music = { file: M.file, sourceLUFS: mm.I, gapGainDb: +gapDb.toFixed(1), duckDb: duck, speechIntervals: iv.length };
   }
+  // audio.music.mute: [[from, to], ...] seconds where the bed goes silent (e.g. the gap left for a song added in the app),
+  // fading out over muteFadeOut before `from` and back in over muteFadeIn after `to`
+  // optional 3rd value = floor gain (0..1) to only lower the bed instead of silencing it, e.g. [[25, 33, 0.3]]
+  if (music && A.music.mute && A.music.mute.length) {
+    const fo = A.music.muteFadeOut ?? 1.2, fi = A.music.muteFadeIn ?? 1.5;
+    const gate = A.music.mute.map(([a, b, fl = 0]) => {
+      const g = `min(1,clip((${f(a)}-t)/${fo},0,1)+clip((t-${f(b)})/${fi},0,1))`;
+      return fl > 0 ? `(${fl}+${1 - fl}*${g})` : g;
+    }).join('*');
+    const tmp = music.replace(/\.wav$/, '_premute.wav');
+    fs.renameSync(music, tmp);
+    o.ff(['-i', tmp, '-af', `volume='${gate}':eval=frame`, music], 'music mute windows');
+    report.music.mute = A.music.mute;
+  }
   // mixes → one static gain to -14 LUFS, then a true-peak limiter at -1.5 dBFS
   const mix = (inputs, out, label) => {
     const raw = out.replace(/\.wav$/, '_raw.wav');

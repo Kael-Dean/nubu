@@ -21,3 +21,7 @@ node_modules/
 /assets/licensed-media/**/_candidates/
 # over GitHub's 100 MB file limit (keep local / OneDrive)
 /assets/stock/cine/ep02_shotB.mp4
+/_bts-ref/**/ref_photos/
+
+# exported Claude memory: owner rules + channel numbers, keep private (repo is public)
+docs/LESSONS.md

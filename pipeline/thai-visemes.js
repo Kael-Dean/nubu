@@ -119,10 +119,13 @@ const LEAD = +opt('lead', 0.067);
 for (const e of smooth) e.t = Math.max(0, +(e.t - LEAD).toFixed(3));
 
 const end = en[en.length - 1];
+// v3 mouths (2026-12-10): separate `mouth` key track used by render.js; the old visemes stay as fallback (--old-mouth)
+const mouthKeys = require('./mouth-track')(al, { lead: LEAD, pull: PULL });
 const events = [{ t: 0, set: { expression, viseme: 0, pose: waveFirst > 0 ? 1 : 0, view: 0 } }];
 for (const e of smooth) events.push({ t: e.t, set: { viseme: e.v } });
 events.push({ t: +(end + 0.05 - LEAD).toFixed(3), set: { viseme: 0 } });
 events.push({ t: +(end + 0.25).toFixed(3), set: { viseme: -1 } });
+for (const k of mouthKeys) events.push({ t: k.t, set: { mouth: k.m } });
 if (waveFirst > 0) events.push({ t: waveFirst, set: { pose: 0 } });
 fs.writeFileSync(args[1], JSON.stringify({ duration: +(end + tail).toFixed(2), events }, null, 1));
 const used = {}; for (const e of smooth) used[e.v] = (used[e.v] || 0) + 1;

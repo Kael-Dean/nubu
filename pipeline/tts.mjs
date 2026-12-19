@@ -20,9 +20,13 @@ const previousText = opt("prev");
 const nextText = opt("next");   // text spoken right after (helps the model end the phrase naturally)
 // --speed 0.7–1.2: ElevenLabs native delivery speed (natural, unlike time-stretching afterwards)
 const speed = opt("speed") ? +opt("speed") : null;
-const res = await client.textToSpeech.convertWithTimestamps(voiceId, { text, modelId, languageCode, outputFormat: "mp3_44100_128", ...(previousText ? { previousText } : {}), ...(nextText ? { nextText } : {}), ...(speed ? { voiceSettings: { speed } } : {}) });
+// --stability 0–1 (higher = steadier, calmer) · --style 0–1 (style exaggeration) · --similarity 0–1 — optional, e.g. for a soft/sad read
+const vs = {};
+if (speed) vs.speed = speed;
+for (const [k, key] of [["stability", "stability"], ["style", "style"], ["similarity", "similarityBoost"]]) if (opt(k) != null) vs[key] = +opt(k);
+const res = await client.textToSpeech.convertWithTimestamps(voiceId, { text, modelId, languageCode, outputFormat: "mp3_44100_128", ...(previousText ? { previousText } : {}), ...(nextText ? { nextText } : {}), ...(Object.keys(vs).length ? { voiceSettings: vs } : {}) });
 mkdirSync(outDir, { recursive: true });
 writeFileSync(path.join(outDir, "voice.mp3"), Buffer.from(res.audioBase64, "base64"));
 const a = res.alignment || res.normalizedAlignment || null;
-writeFileSync(path.join(outDir, "alignment.json"), JSON.stringify({ voiceId, modelId, languageCode, speed, text, alignment: res.alignment ?? null, normalizedAlignment: res.normalizedAlignment ?? null }, null, 1));
+writeFileSync(path.join(outDir, "alignment.json"), JSON.stringify({ voiceId, modelId, languageCode, speed, voiceSettings: vs, text, alignment: res.alignment ?? null, normalizedAlignment: res.normalizedAlignment ?? null }, null, 1));
 console.log(JSON.stringify({ out: outDir, chars: text.length, hasAlignment: !!a, alignedChars: a ? a.characters.length : 0, durationSec: a ? a.characterEndTimesSeconds.at(-1) : null }));

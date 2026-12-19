@@ -28,7 +28,9 @@
   const canvas = document.getElementById('c');
   canvas.width = W; canvas.height = H; canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   rive.RuntimeLoader.setWasmUrl('/node_modules/@rive-app/canvas/rive.wasm');
-  window.__ready = false;
+  window.__ready = false; window.__slots = {}; window.__skinNames = (params.get('skin') || '').split(',');
+  // v3 mouth: replace the picture inside the a_wide mouth slots (front + 3/4) with this frame's mouth
+  window.__mouth = async imgs => { for (const [name, b64] of Object.entries(imgs)) { const a = window.__slots[name]; if (!a) continue; const im = await rive.decodeImage(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); a.setRenderImage(im); im.unref(); } return Object.keys(window.__slots).length; };
   const r = new rive.Rive({
     src: params.get('src') || '/character/rive/export/nubu.riv',
     canvas,
@@ -36,6 +38,7 @@
     stateMachines: 'Main',
     autoplay: true,
     autoBind: true,
+    assetLoader: (asset, bytes) => { if (asset.isImage && (asset.name === 'mouth_a_wide' || asset.name === '34_mouth_a_wide' || (window.__skinNames || []).includes(asset.name))) window.__slots[asset.name] = asset; return false; },
     layout: new rive.Layout({ fit: rive.Fit.Contain }),
     onLoad: () => {
       const vmi = r.viewModelInstance;

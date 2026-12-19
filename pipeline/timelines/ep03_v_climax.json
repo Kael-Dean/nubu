@@ -1,0 +1,1 @@
+{"duration":7,"defaults":{"stance":"natural","gesture":"none","expression":"neutral","headTurn":-1,"talking":false},"events":[{"t":2.0,"tween":{"headTurn":{"from":-1,"to":0,"dur":0.6,"ease":"inOut"}}},{"t":3.4,"set":{"expression":"happy"}}]}

@@ -1,0 +1,1 @@
+{"duration":10,"defaults":{"stance":"natural","gesture":"holdMic","expression":"neutral","headTurn":-0.4,"talking":true},"events":[{"t":0,"tween":{"headTurn":{"from":-0.4,"to":0.4,"dur":5,"ease":"sine"}}},{"t":5,"tween":{"headTurn":{"to":-0.2,"dur":5,"ease":"sine"}}}]}

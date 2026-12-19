@@ -19,7 +19,7 @@
 <script src="_runtime.js"></script>
 <script>
 // type: title — channel/episode opener, teaser hook or end card.
-// cfg (vertical hook): { variant:'hook', box:{x,y,w}, lines:[{text|html, size, at, hl:'word', card:true, sig:true}] }
+// cfg (vertical hook): { variant:'hook', align:'center'(default)|'left', box:{x,y,w}, lines:[{text|html, size, at, hl:'word', card:true, sig:true}] }
 //   first line = the hook in the display face (wraps, balanced; `hl` gets the highlighter swipe),
 //   `card` line = ticket sticker, other lines = small signature line.
 NB.define({
@@ -37,6 +37,8 @@ NB.define({
     } else {
       const B = cfg.box || { x: 60, y: 300, w: c.W - 120 };
       const box = NB.el('div', 'abs', ui); NB.css(box, { left: B.x + 'px', top: B.y + 'px', width: B.w + 'px' });
+      // owner (2026-11-28): hook text is centred by default; cfg.align:'left' keeps the old left layout
+      const center = (cfg.align || 'center') === 'center'; if (center) box.style.textAlign = 'center';
       c.lines = (cfg.lines || []).map((l, i) => {
         let html = l.html || l.text;
         if (l.hl) html = html.replace(l.hl, `<span class="word">${l.hl}</span>`);
@@ -50,11 +52,11 @@ NB.define({
         } else if (l.card) {
           kind = 'card';
           e = NB.el('div', 'sticker ticket', box, html);
-          NB.css(e, { position: 'relative', fontSize: (l.size || 54) + 'px', marginTop: '34px', marginLeft: '6px' });
+          NB.css(e, { position: 'relative', fontSize: (l.size || 54) + 'px', marginTop: '34px', marginLeft: center ? 'auto' : '6px', marginRight: center ? 'auto' : '' });
         } else {
           kind = 'sig';
           e = NB.el('div', 'sig', box, html);
-          NB.css(e, { fontSize: (l.size || 34) + 'px', marginTop: '26px', marginLeft: '10px' });
+          NB.css(e, { fontSize: (l.size || 34) + 'px', marginTop: '26px', marginLeft: center ? '0' : '10px' });
         }
         return { e, at: l.at, kind };
       });

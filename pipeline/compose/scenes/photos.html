@@ -12,6 +12,19 @@
   .print .credit { z-index: 3; font-size: 20px; }
   .label { padding: 12px 30px 16px; font-weight: 700; line-height: 1.4; }
   .big { font-family: var(--font-display); font-weight: var(--display-weight); color: var(--on-bg); line-height: 1.25; text-wrap: balance; }
+  .print.bare { background: none; box-shadow: none; }
+  .print.bare .pic { background: none; border-radius: 0; }
+  .print.tv { background: oklch(0.16 0.01 290); border-radius: 22px; box-shadow: 0 22px 40px oklch(0.1 0.05 302 / .5), inset 0 0 0 3px oklch(0.3 0.02 290); }
+  .print.tv .pic { border-radius: 8px; background: oklch(0.2 0.05 300); }
+  .print.pc { border-radius: 18px; }
+  .print.pc .pic { border-radius: 12px; }
+  .print .pic img.seq { object-fit: contain; }
+  .print.pc .holo { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(115deg, transparent 0%, transparent 38%, oklch(0.95 0.06 330 / .40) 46%, oklch(0.92 0.08 260 / .32) 52%, oklch(0.96 0.07 160 / .22) 57%, transparent 66%, transparent 100%);
+    background-size: 260% 260%; }
+  .print.pc .pcname { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 18px 14px; font-family: var(--font-display); font-weight: var(--display-weight);
+    font-size: 30px; letter-spacing: .08em; color: #fff; text-shadow: 0 2px 6px oklch(0.2 0.08 300 / .6); background: linear-gradient(transparent, oklch(0.25 0.09 300 / .45)); }
+  .tradehand { position: absolute; pointer-events: none; z-index: 5; visibility: hidden; }
   .name { padding: 8px 22px 12px; font-family: var(--font-display); font-weight: var(--display-weight); line-height: 1.3; white-space: nowrap; }
 </style></head>
 <body>
@@ -20,32 +33,57 @@
 <script>
 // type: photos — licensed photos pinned like prints (paper border, tape, slow push-in, credit slip), plus labels.
 // cfg: { items:[{src, t, until, frame:{x,y,w,h,rot}, credit, caption, capSize, focus:'50% 30%', tone:'memory'|'color', zoom}],
-//        labels:[{t,until,text,x,y,size,w,accent,big,hl}], names:[{t,text}], namesBox:{x,y,w}, exitAt }
+//        labels:[{t,until,text,x,y,size,w,accent,big,hl,center,count:{from,to,at,dur},steps:[{at,text}]}], names:[{t,text}], namesBox:{x,y,w}, exitAt }
+// Animated items (Rive member clips): seq:"assets/stock/members/<clip>" (PNG %05d from 00000), seqN, seqAt (default t), loop,
+//   style:'bare'|'tv'|'pc' (bare = no paper/tape/glow, transparent), silhouette:true (black cut-out), bg:'css background' for the pic.
 // src is relative to the repo root (e.g. "assets/licensed-media/x.jpg"); pages load from pipeline/compose/scenes/.
+NB.seqSrc = (it, t) => {
+  const N = it.seqN || 180; let i = Math.floor((t - (it.seqAt ?? it.t)) * (it.fps || 30) + 1e-6);
+  i = it.loop ? ((i % N) + N) % N : Math.min(N - 1, Math.max(0, i));
+  return '../../../' + it.seq + '/' + String(i).padStart(5, '0') + '.png';
+};
 NB.define({
   build(c) {
     const cfg = c.cfg, ui = c.ui;
     c.items = (cfg.items || []).map((it, i) => {
-      const F = it.frame, capH = it.caption ? (it.capH || 78) : 18;
-      const pr = NB.el('div', 'print', ui);
+      const F = it.frame; let capH = it.caption ? (it.capH || 78) : 18;
+      const pr = NB.el('div', 'print' + (it.style ? ' ' + it.style : ''), ui);
+      const pad = it.pad ?? (it.style === 'bare' ? 0 : it.style === 'tv' ? 22 : it.style === 'pc' ? 12 : 16);
       NB.css(pr, { left: F.x + 'px', top: F.y + 'px', width: F.w + 'px', height: F.h + 'px' });
       pr._rot = F.rot ?? (i % 2 ? 1.4 : -1.2);
-      const pic = NB.el('div', 'pic', pr); NB.css(pic, { left: '16px', top: '16px', width: F.w - 32 + 'px', height: F.h - 16 - capH + 'px' });
-      const img = NB.el('img', '', pic); img.src = '../../../' + it.src; img.style.objectPosition = it.focus || '50% 35%';
+      if (it.style === 'bare' || it.style === 'tv' || it.style === 'pc') capH = it.caption ? (it.capH || 78) : pad;
+      const pic = NB.el('div', 'pic', pr); NB.css(pic, { left: pad + 'px', top: pad + 'px', width: F.w - 2 * pad + 'px', height: F.h - pad - capH + 'px' });
+      if (it.bg) pic.style.background = it.bg;
+      const img = NB.el('img', it.seq ? 'seq' : '', pic); img.style.objectPosition = it.focus || (it.seq ? '50% 100%' : '50% 35%');
+      if (it.seq) { img._last = NB.seqSrc(it, 0); img.src = img._last; } else img.src = '../../../' + it.src;
+      if (it.silhouette) img.style.filter = 'brightness(0) saturate(0)';
+      if (it.style === 'pc') { pr._holo = NB.el('div', 'holo', pic); if (it.pcName) NB.el('div', 'pcname', pic, it.pcName); }
       if (it.tone === 'memory') { NB.el('div', 'memory', pic); img.style.filter = 'saturate(0.7) contrast(1.02) sepia(0.18)'; }
-      NB.el('div', 'glow', pic);
+      if (it.style !== 'bare' && !it.noGlow) NB.el('div', 'glow', pic);
       if (it.caption) { const cp = NB.el('div', 'cap', pr, it.caption); NB.css(cp, { bottom: '14px', fontSize: (it.capSize || 40) + 'px' }); }
-      const tp = it.tape ?? [[-10, -18, -8], [F.w - 140, -14, 7]];
+      const tp = it.tape ?? (it.style ? [] : [[-10, -18, -8], [F.w - 140, -14, 7]]);
       for (const [x, y, a] of tp) { const e = NB.el('div', 'tape', pr); NB.css(e, { left: x + 'px', top: y + 'px', transform: 'rotate(' + a + 'deg)' }); }
       if (it.credit) { const cr = NB.el('div', 'credit', pr, it.credit); NB.css(cr, { left: '28px', top: (F.h - capH - 60) + 'px', maxWidth: F.w - 56 + 'px' }); }
+      pr._base = { x: F.x, y: F.y, w: F.w, h: F.h, rot: pr._rot };
       return { pr, img, it };
     });
+    // trade:{grab,swap,dur,release} — two big cartoon hands rise from below, take the first two items by their bottom edge,
+    // swap their places along crossing arcs, then let go and drop out of frame (owner 2026-11-28: "hands trade the cards").
+    if (cfg.trade) {
+      // hand art (flat cel style, Recraft): hand_card.png 1024×1520, the held card's rect in it = [277,60]–[742,697]
+      const HC = { W: 1024, H: 1520, x0: 277, x1: 742, y1: 697 };
+      c.hands = c.items.slice(0, 2).map(({ pr }, k) => {
+        const B = pr._base, s = B.w / (HC.x1 - HC.x0), img = NB.el('img', 'tradehand', pr); img.src = '../../../assets/stock/ep03/hand_card.png';
+        const mir = k === 1; NB.css(img, { width: HC.W * s + 'px', height: HC.H * s + 'px', left: -(mir ? HC.W - HC.x1 : HC.x0) * s + 'px', top: B.h - HC.y1 * s + 'px' });
+        img._mir = mir; return img;
+      });
+    }
     c.labels = (cfg.labels || []).map((l) => {
       let html = l.text; if (l.hl) html = html.replace(l.hl, NB.hl(l.hl, 7));
       const e = NB.el('div', l.big ? 'abs big' : 'sticker label', ui, html);
       NB.css(e, { left: l.x + 'px', top: l.y + 'px', fontSize: (l.size || (l.big ? 80 : 44)) + 'px' });
-      if (l.w) e.style.width = l.w + 'px';
-      return { e, ...l };
+      if (l.w) e.style.width = l.w + 'px'; if (l.big && l.align !== 'left') e.style.textAlign = 'center'; // big lines centred by default (owner 2026-11-28)
+      return { e, tpl: l.count ? html : null, ...l };
     });
     if (cfg.names) {
       const N = cfg.namesBox || { x: 80, y: 980, w: 920 };
@@ -55,15 +93,50 @@ NB.define({
   },
   afterFonts(c) {
     c.labels.forEach((l, i) => { if (!l.big) NB.sticker(l.e, { seed: 50 + i, fill: l.accent ? 'accent' : 'paper' }); });
+    // center:true → place the label in the middle of the frame (owner 2026-11-28: on-screen text is centred)
+    c.labels.forEach((l) => { if (l.center) l.e.style.left = Math.round((c.W - l.e.offsetWidth) / 2) + 'px'; });
     (c.names || []).forEach((n, i) => NB.sticker(n.e, { seed: 70 + i, fill: i % 2 ? 'soft' : 'paper', rot: [-3, 2, -1.5, 2.5][i % 4] }));
   },
-  update(t, c) {
+  async update(t, c) {
     const ex = c.cfg.exitAt;
+    const T = c.cfg.trade;
+    if (T) {
+      const A = c.items[0].pr._base, B = c.items[1].pr._base;
+      const u = NB.ease.inOutCubic ? NB.ease.inOutCubic(NB.p(t, T.swap, T.dur)) : NB.ease.inOutSine(NB.p(t, T.swap, T.dur));
+      const arc = Math.sin(Math.PI * u);
+      const up = NB.ease.outExpo(NB.p(t, T.grab - 0.6, 0.6)), down = NB.ease.inOutSine(NB.p(t, T.release, 0.55));
+      const off = (1 - up) * 950 + down * 950;
+      [[A, B, -1], [B, A, 1]].forEach(([P, Q, side], k) => {
+        const pr = c.items[k].pr;
+        const x = P.x + (Q.x - P.x) * u + side * -20 * arc, y = P.y + (Q.y - P.y) * u + side * 130 * arc;
+        pr.style.left = x + 'px'; pr.style.top = y + 'px'; pr._rot = P.rot + (Q.rot - P.rot) * u + side * -6 * arc;
+        pr.style.zIndex = k === 0 ? 3 : 2;
+        const h = c.hands[k];
+        h.style.transform = 'translateY(' + off + 'px)' + (h._mir ? ' scaleX(-1)' : '');
+        h.style.visibility = t >= T.grab - 0.6 && t <= T.release + 0.6 ? 'visible' : 'hidden';
+      });
+    }
     for (const { pr, img, it } of c.items) {
-      NB.enter(pr, t, it.t, { dy: 26, scale: 1.05, drot: 3, dur: 0.5, exitAt: it.until ?? ex, exitDur: 0.35, exitDy: 30 });
+      if (pr._holo) pr._holo.style.backgroundPosition = (100 - ((t - it.t) * 18) % 200) + '% 50%';
+      // instant:true → hard cut in at t / out at until (pose swaps inside a shot, e.g. a silhouette that bows)
+      if (it.instant) NB.enter(pr, t, it.t, { dy: 0, scale: 1, drot: 0, dur: 0.001, exitAt: it.until ?? ex, exitDur: 0.001, exitDy: 0, extra: it.flipX ? ' scaleX(' + it.flipX + ')' : '' });
+      else NB.enter(pr, t, it.t, { dy: 26, scale: 1.05, drot: 3, dur: 0.5, exitAt: it.until ?? ex, exitDur: 0.35, exitDy: 30 });
       const end = it.until ?? c.end;
       const p = NB.p(t, it.t, Math.max(0.5, end - it.t));
-      img.style.transform = `scale(${(it.zoom || 1.04) + 0.07 * NB.ease.inOutSine(p)}) translateY(${-1.2 * NB.ease.inOutSine(p)}%)`;
+      if (it.seq) {
+        const z = it.zoom || 1, zz = it.zoomTo ?? z;
+        img.style.transformOrigin = it.zoomOrigin || '50% 40%';
+        img.style.transform = `scale(${z + (zz - z) * NB.ease.inOutSine(p)})`;
+        const src = NB.seqSrc(it, t); if (src !== img._last) { img._last = src; img.src = src; try { await img.decode(); } catch (e) {} }
+      } else img.style.transform = `scale(${(it.zoom || 1.04) + 0.07 * NB.ease.inOutSine(p)}) translateY(${-1.2 * NB.ease.inOutSine(p)}%)`;
+    }
+    for (const l of c.labels) if (l.tpl) {   // count:{from,to,at,dur} → '{n}' in the label text rolls from..to (ease-out), e.g. a day counter
+      const k = l.count, u = Math.min(1, Math.max(0, (t - k.at) / k.dur)), n = Math.round(k.from + (k.to - k.from) * (1 - Math.pow(1 - u, 2.2)));
+      if (l._n !== n) { l.e.innerHTML = l.tpl.replace('{n}', n); l._n = n; }
+    }
+    for (const l of c.labels) if (l.steps) {  // steps:[{at,text}] → one label whose text changes at each time (no stacked fade ghosts)
+      let h = l.text; for (const st of l.steps) if (t >= st.at) h = st.text;
+      if (l._h !== h) { l.e.innerHTML = h; l._h = h; }
     }
     for (const l of c.labels) { NB.enter(l.e, t, l.t, { dy: l.big ? 18 : -8, scale: l.big ? 1 : 1.1, drot: l.big ? 0 : 4, dur: 0.38, exitAt: l.until ?? ex }); if (l.hl) NB.swipe(l.e, t, l.t + 0.3); }
     for (const n of c.names || []) NB.enter(n.e, t, n.t, { dy: -10, scale: 1.18, drot: 6, dur: 0.32, exitAt: n.until ?? ex });

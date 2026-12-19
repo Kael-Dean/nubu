@@ -103,3 +103,9 @@
 4. timeline นุบุ: thai-visemes → acting.js (แก้ anchor ใน cues ถ้าคำเปลี่ยน) → ตั้ง duration → talk-motion
 5. **`node pipeline/render.js <timeline> <out> --audio <voice> --riv ... --from <วินาทีที่เริ่มแก้ − 1> --reuse <โฟลเดอร์ render นุบุรอบก่อน>`** — เฟรมก่อนหน้าก๊อปจากรอบก่อน แคปใหม่เฉพาะช่วงที่แก้
 6. compose: ซีนที่ไม่เปลี่ยนจะ `cached` อัตโนมัติ
+
+## ปากชุด v3 (2026-12-10) — ปากเดียวขยับต่อเนื่อง 16 รูป
+- ภาพต้นทางจาก ChatGPT: `character/source/mouths_v3/sheet_gpt_v2.png` → `node scripts/extract-mouths-v3.js` → `character/layers/face/mouths_v3/`
+- คำสั่งเดิมทุกอย่าง: `thai-visemes.js` เพิ่ม track `mouth` ให้เอง (`pipeline/mouth-track.js`) · `render.js` เห็น track แล้วใช้ปากใหม่ (`pipeline/mouth-engine.js`) โดยแทนภาพ `mouth_a_wide` / `34_mouth_a_wide` ใน .riv ตอน render ไม่ต้องเปิด Rive editor
+- ขนาดขากรรไกรตามความดังเสียง ต้องส่ง `--audio` ให้ render.js · กลับไปปากเก่า: `--old-mouth` · timeline เก่าที่ไม่มี track `mouth` ได้ปากเก่าเหมือนเดิม
+- viseme −1 = ปากของสีหน้า ยังใช้ได้

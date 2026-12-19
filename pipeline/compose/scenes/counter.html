@@ -8,6 +8,8 @@
   .odo .strip { position: absolute; left: 0; top: 0; width: 100%; display: flex; flex-direction: column; }
   .odo .strip span { height: 1.08em; display: flex; align-items: center; justify-content: center; }
   .odo .sep { width: 0.26em; height: 1.08em; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.1em; }
+  .odo .ring { position: absolute; left: -16%; top: -26%; width: 132%; height: 152%; overflow: visible; pointer-events: none; }
+  .odo .ring path { fill: none; stroke: oklch(0.62 0.22 27); stroke-width: 1.4; stroke-linecap: round; }
   .odo .shadow { text-shadow: 0 0.05em 0 oklch(0.18 0.08 302 / .55); }
   .lab { padding: 10px 34px 16px; font-family: var(--font-display); font-weight: var(--display-weight); line-height: 1.3; letter-spacing: 0.08em; }
   .sub { font-weight: 700; color: var(--on-bg); line-height: 1.5; text-wrap: balance; }
@@ -125,6 +127,8 @@ NB.define({
     }
     const B = cfg.box || { x: 80, y: 300, w: c.W - 160 };
     const box = NB.el('div', 'abs', ui); NB.css(box, { left: B.x + 'px', top: B.y + 'px', width: B.w + 'px' });
+    // cfg.center (EP04): centre kicker / number / unit / sub in the box
+    if (cfg.center) NB.css(box, { textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' });
     if (cfg.kicker) { c.kick = NB.el('div', 'kick', box, cfg.kicker.text); NB.css(c.kick, { fontSize: (cfg.kicker.size || 64) + 'px', marginBottom: '18px' }); }
     if (cfg.value) {
       const V = cfg.value, digits = String(V.to).length;
@@ -132,17 +136,22 @@ NB.define({
       c.cols = [];
       for (let i = 0; i < digits; i++) {
         const place = digits - 1 - i;
-        if (i > 0 && place % 3 === 2 && V.sep !== '') NB.el('div', 'sep', c.odo, V.sep ?? ',');
-        const col = NB.el('div', 'col', c.odo);
+        const sep = (i > 0 && place % 3 === 2 && V.sep !== '') ? NB.el('div', 'sep', c.odo, V.sep ?? ',') : null;
+        const col = NB.el('div', 'col', c.odo); col._sep = sep; if (V.colW) col.style.width = V.colW + 'em';
         const strip = NB.el('div', 'strip', col, Array.from({ length: 11 }, (_, d) => `<span>${d % 10}</span>`).join(''));
-        c.cols.push({ strip, place });
+        c.cols.push({ strip, place, col });
       }
+      // value.trim (EP04): leading zero columns stay hidden until the number reaches them
+      // cfg.ring (EP04): red marker ellipse drawn around the number at ring.at ({at, dur})
+      if (cfg.ring) { c.odo.style.position = 'relative'; c.ringEl = NB.el('div', 'abs', c.odo); c.ringEl.innerHTML = '<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="draw" pathLength="1" d="M 62 9 C 30 4 4 22 5 50 C 6 80 34 95 58 93 C 84 91 97 70 95 46 C 93 22 72 8 44 10"/></svg>'; NB.css(c.ringEl, { inset: '0' }); }
     }
     if (cfg.unit) { c.lab = NB.el('div', 'sticker lab', box, cfg.unit.text); NB.css(c.lab, { position: 'relative', width: 'fit-content', fontSize: (cfg.unit.size || 70) + 'px', marginTop: '14px' }); }
     if (cfg.sub) {
       let html = cfg.sub.text; if (cfg.sub.hl) html = html.replace(cfg.sub.hl, NB.hl(cfg.sub.hl, 3));
       c.sub = NB.el('div', 'sub', box, html); NB.css(c.sub, { fontSize: (cfg.sub.size || 52) + 'px', marginTop: '26px' });
     }
+    // cfg.props (EP04): [{src, t, frame:{x,y,w,h,rot}}] images placed on the page at t (src relative to the repo root)
+    c.props = (cfg.props || []).map((p) => { const e = NB.el('img', 'abs', ui); e.src = '../../../' + p.src; NB.css(e, { left: p.frame.x + 'px', top: p.frame.y + 'px', width: p.frame.w + 'px', height: p.frame.h + 'px', transform: 'rotate(' + (p.frame.rot || 0) + 'deg)' }); return { e, p }; });
     if (cfg.chips) {
       const P = cfg.chipsPos || { x: B.x, y: B.y + 420 };
       const row = NB.el('div', 'abs', ui); NB.css(row, { left: P.x + 'px', top: P.y + 'px', display: 'flex', gap: '22px', flexWrap: 'wrap', width: (P.w || 900) + 'px' });
@@ -169,7 +178,9 @@ NB.define({
         const lower = v % unit, roll = col.place === 0 ? d - Math.floor(d) : Math.max(0, (lower - (unit - 1)) / 1);
         d = Math.floor(d) + Math.min(1, roll);
         col.strip.style.transform = `translateY(${-(d / 11) * 100}%)`;
+        if (V.trim) { const show = col.place === 0 || v >= unit; col.col.style.display = show ? '' : 'none'; if (col.col._sep) col.col._sep.style.display = show ? '' : 'none'; }
       }
+      if (c.ringEl) NB.draw(c.ringEl, t, cfg.ring.at, cfg.ring.dur ?? 0.45);
       // a little pop when it lands
       const land = NB.p(t, at + dur - 0.05, 0.35);
       c.odo.style.scale = String(1 + 0.05 * Math.sin(Math.PI * land));
@@ -177,6 +188,7 @@ NB.define({
     if (c.lab) NB.enter(c.lab, t, cfg.unit.at ?? (cfg.value ? (cfg.value.at ?? c.start) + (cfg.value.dur ?? 2.4) : c.start + 0.4), { dy: -10, scale: 1.12, drot: 6, dur: 0.38, exitAt: ex });
     if (c.sub) { NB.enter(c.sub, t, cfg.sub.at ?? c.start + 0.6, { dy: 14, drot: 0, exitAt: ex }); NB.swipe(c.sub, t, (cfg.sub.at ?? c.start + 0.6) + 0.3); }
     (c.chips || []).forEach((ch) => NB.enter(ch.e, t, ch.at, { dy: -8, scale: 1.1, drot: 5, dur: 0.36, exitAt: ch.until ?? ex }));
+    (c.props || []).forEach(({ e, p }) => NB.enter(e, t, p.t, { dy: 14, scale: 1.04, drot: 2, dur: 0.45, exitAt: p.until ?? cfg.exitAt }));
     if (c.planUpd) c.planUpd(t);
     if (c.plan) {
       const P = c.plan, PL = cfg.plan, E = NB.ease;

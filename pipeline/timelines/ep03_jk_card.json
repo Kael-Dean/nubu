@@ -1,0 +1,1 @@
+{"duration":6,"defaults":{"stance":"natural","gesture":"none","expression":"neutral","headTurn":0,"talking":false,"bow":false},"events":[{"t":1.0,"set":{"gesture":"peace"}},{"t":2.5,"set":{"expression":"wink"}},{"t":4.0,"set":{"expression":"happy"}}]}

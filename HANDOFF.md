@@ -6,6 +6,9 @@
 ช่อง YouTube/TikTok/IG ภาษาไทย — Nubu ก้อนขนฟูหนวดผีเสื้อ เล่าข่าวเคป็อปแบบเพื่อนเม้ามอย
 brief: `docs/CHANNEL-BRIEF.md` · การตัดสินใจ: `docs/DECISIONS.md` · สิทธิ์ภาพ: `docs/MEDIA-RIGHTS.md` (จดใน `assets/licensed-media/LOG.csv`)
 
+- AI ตัวอื่น (Codex/ChatGPT) เริ่มที่ `AGENTS.md` · กฎทั้งหมด `docs/LESSONS.md` · เครื่องมือ+คำสั่ง `docs/PIPELINE-SETUP.md`
+- โพสต์ภาพนิ่ง/ข่าวด่วน: เทมเพลต `docs/templates/news-card/README.md`
+
 ## วิธีทำงาน (บังคับ) → `docs/WORKFLOW.md`
 - 1 เซสชัน = 1 ขั้น (บท / เสียง+ประกอบ / QA+final / ตัวละครแยก) จบขั้นอัปเดต `episodes/<ep>/STATUS.md` แล้วเปิดเซสชันใหม่
 - รูปและลูป gen asset อยู่ใน subagent · ดูทั้งตอนด้วย contact sheet ใบเดียว
@@ -14,7 +17,7 @@ brief: `docs/CHANNEL-BRIEF.md` · การตัดสินใจ: `docs/DECIS
 ## สถานะ
 - ตอนที่ส่งแล้ว: EP01 ราชมังฯ (`exports/ep01_9x16.mp4`, template อ้างอิง `pipeline/compose/templates/ep01_reference_compose.json`),
   EP02 "2,797 วัน", EP03 ARMY ไม่มีบัตร (`exports/ep03_9x16.mp4`)
-- Nubu Rive ปัจจุบัน: `character/rive/export/round8/nubu.riv` (VM: expression 0–11, viseme, pose 0–9, view 0–2, outfit, prop)
+- Nubu Rive ปัจจุบัน: `character/rive/export/round9/nubu.riv` (round9 = round8 + ผ้าพันคอมุมตรงอ้อมเต็มตัว · คลิปถัดไปใช้ไฟล์นี้: `render.js ... --riv character/rive/export/round9/nubu.riv` · Rive editor ยังเป็นภาพผ้าพันคอเก่า ต้องแทน asset `front_scarf` ก่อน export ครั้งหน้า) (VM: expression 0–11, viseme, pose 0–9, view 0–2, outfit, prop)
 - สมาชิก BTS แบบ Rive: JK + V เสร็จ (`_bts-ref/`) — คนต่อไปทำเป็นงานแยก ล็อก kit ก่อนใช้ในตอน
 - ตอนใหม่: `npm run ep -- new ep04_<slug> --from ep03`
 

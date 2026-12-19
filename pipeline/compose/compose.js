@@ -276,6 +276,8 @@ function buildCues(job) {
     for (let i = 0; i + 1 < c.tokens.length; i++) if (c.tokens[i] + ' ' + c.tokens[i + 1] === g) { c.tokens.splice(i, 2, c.tokens[i] + c.tokens[i + 1]); }
     c.text = c.text.split(g).join(g.replace(' ', ''));
   }
+  // spoken Thai numbers show as digits (owner 2026-11-28); subs.digits:false turns it off
+  if (so.digits !== false) for (const c of cues) { c.tokens = c.tokens.map(Subs.thaiDigits); c.text = Subs.thaiDigits(c.text); }
   return cues;
 }
 

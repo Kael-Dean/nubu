@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUBU · ประเมินเวลาเรนเดอร์</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f3;color:#251c27;font:16px/1.65 "Leelawadee UI",Tahoma,sans-serif}main{width:min(980px,92%);margin:auto;padding:34px 0 54px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid;padding-bottom:10px;letter-spacing:.08em;font:700 14px Arial}header b{font-size:24px;letter-spacing:.12em;color:#a72235}h1{font-size:clamp(25px,4vw,39px);margin:22px 0 0;line-height:1.45}h2{font-size:21px;margin:25px 0 10px}p{margin:5px 0 16px}a{color:#7e2434}small,.hint,summary{font-size:14px;color:#5c505b}.calc{background:white;border:1px solid #e1d9d2;border-radius:15px;padding:24px;margin-top:20px}.fields,.results{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}label{display:block;font-weight:700}input{font:600 19px Tahoma,sans-serif;padding:9px 11px;width:100%;border-radius:7px;border:1px solid #c6b9b2;background:#fffcf7;color:inherit;margin-top:6px}input[type=range]{accent-color:#ad243d;padding:0;margin:13px 0 10px;cursor:pointer}input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #486799;outline-offset:3px}button{cursor:pointer;font:inherit;font-size:14px;border:1px solid #aa9693;background:white;border-radius:30px;padding:4px 13px;color:#80293a}button:hover{background:#f9e9e9}.buttons{display:flex;gap:8px;flex-wrap:wrap}.results{border-top:1px solid #e1d9d2;margin-top:21px;padding-top:14px;font-size:15px;gap:15px}.results b{display:block;font-size:clamp(20px,2.3vw,26px);line-height:1.55;font-variant-numeric:tabular-nums}.red{color:#a72235}.teal{color:#00665a}.bar{height:8px;margin-top:8px;background:#eee9e3;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:currentColor;transition:width .18s ease}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}td,th{padding:10px 8px;border-bottom:1px solid #ddd4c9}th{color:#62545c;font-size:14px}td:nth-child(3){color:#a72235;font-weight:700}summary{cursor:pointer;font-weight:700}details{border-bottom:1px solid #ded5d0;padding:12px 0}ul{padding-left:20px}footer{margin-top:25px;font-size:14px}#report{margin:13px 0 0}#status{font-weight:600}.sub{display:block;color:#6b5e64;font-size:13px} @media(max-width:700px){main{padding-top:18px}.calc{padding:17px}.fields{grid-template-columns:1fr 1fr;gap:10px}.fields label:nth-child(2){order:3;grid-column:1/-1}.results{grid-template-columns:1fr;gap:11px}.results b{float:right;text-align:right;font-size:18px}.bar{clear:both}td,th{font-size:13px;padding:9px 4px}.sub{font-size:12px}header{font-size:11px}header b{font-size:21px}h2{font-size:19px}.hint{font-size:13px}}@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<main>
+<header><b>NUBU</b><span>BLENDER &nbsp; / &nbsp; 1080 × 1920 &nbsp; · &nbsp; 30 FPS</span></header>
+<h1>คืนนี้เรนเดอร์กี่ชั่วโมง?</h1>
+<p>นับเฉพาะเวลาทำภาพและเกรดสีหนึ่งรอบ เมื่อฉากกับตัวละครพร้อมแล้ว</p>
+<section class="calc" aria-label="คำนวณตอนใหม่">
+<div class="fields">
+<label>ความยาวคลิป (วิ)<input type="number" id="len" min="1" max="3600" step="1" value="60"></label>
+<label>เรนเดอร์เต็ม <span class="red" id="heavyLabel">20 วินาที</span><input id="heavy" aria-label="วินาทีที่ใช้ Cycles ทุกเฟรม" type="range" min="0" max="60" value="20" step="1"></label>
+<label>จำนวนภาพหลัก<input id="plates" type="number" min="1" max="500" value="8" step="1"></label>
+</div>
+<p id="status" class="hint"></p>
+<div class="buttons"><button data-time="20">เต็ม 20 วิ</button><button data-time="30">เต็ม 30 วิ</button><button data-time="all">เต็มทั้งคลิป</button><button id="reset">คืนค่าเริ่มต้น</button></div>
+<div class="results" aria-live="polite">
+<div>ทุกเฟรม<b id="old">—</b><div class="bar"><i id="oldBar"></i></div></div>
+<div class="red">วิธีผสม<b id="hybrid">—</b><div class="bar"><i id="newBar"></i></div></div>
+<div class="teal"><span id="difference">ประหยัด</span><b id="saved">—</b><div class="bar"><i id="savedBar"></i></div></div>
+</div>
+<p class="hint" id="report">เวลาแสดงเป็นชั่วโมงและนาที กรอกจำนวนภาพรวมทุกสถานะแสง เช่น เก้าอี้ว่างและไฟติดทีละคนจนครบห้าคน ใช้ 6 ภาพหลัก</p>
+</section>
+<h2>ถ้าย้อนทำตอนเดิม</h2>
+<table><thead><tr><th scope="col">งาน</th><th scope="col">เดิม</th><th scope="col">วิธีผสมโดยประมาณ</th></tr></thead><tbody id="cases"></tbody></table>
+<p class="hint">เวลาวิธีผสมเป็นการจำลองจากบันทึกเดิม ยังไม่ได้เรนเดอร์ซ้ำ ค่าเวลาแสดงเป็นชั่วโมงและนาที</p>
+<details open><summary>แต่ละตอนเลือกฉากไหนบ้าง</summary>
+<ul>
+<li><b>เก้าอี้ EP22</b> มุมหน้าตอนนับ S4 ใช้ 6 ภาพตามสถานะแสง มุมจบ S11 ใช้ภาพเดียว มุมข้าง S5 คงการเรนเดอร์จริงทุกเฟรม</li>
+<li><b>EP22 ทั้งตอน</b> ใช้ภาพหลักกับ S4, S6, S8, S10 และ S11 รวม 11 ภาพ แยกไฟจอ หิมะ และฝุ่นในขั้นประกอบ เก็บ S1, S2, S3, S5, S7 และ S9 เป็น Cycles ทุกเฟรม</li>
+<li><b>EP23 ทั้งตอน</b> ประเมินแบบคงการเคลื่อนกล้องเดิมเป็นหลัก ใช้ภาพกว้างความละเอียดสูงแทนเฉพาะ C1 ในห้องซ้อม แยกแสงกะพริบ คงอีก 6 ช็อตรวมถึงกล้องยกผ่านฝูงชนไว้เต็ม ถ้าต้องเปลี่ยนมุมจนเผยส่วนที่ถูกบัง ให้คง C1 เต็มด้วย</li>
+</ul></details>
+<details><summary>สูตรและที่มาของเวลา</summary>
+<p>ตอนใหม่ใช้เวลาเฉลี่ยถ่วงตามจำนวนเฟรมในแต่ละตอน ประมาณ 16.7–17.0 วินาทีต่อเฟรมรวมเกรดสี ช่วงที่เรนเดอร์เต็มคิดจากวินาที × 30 × ต้นทุนต่อเฟรม ส่วนช็อตเบาเผื่อ 1–3 นาทีต่อภาพหลักสำหรับเรนเดอร์ ประมวลระยะ และเคลื่อนภาพ ช่วงนี้เป็นสมมติฐานวางแผน ความซับซ้อนของฉากและกำลังเครื่องทำให้เวลาเปลี่ยนได้</p>
+<p>ตัวเลขการประหยัดเทียบด้วยต้นทุนต่อเฟรมเดียวกันทั้งสองวิธี ไม่รวมเขียนบท ปั้นฉาก วาดตัวละคร จัดแสง ทำเสียง เรนเดอร์นูบุ ตรวจแก้ และเข้ารหัสไฟล์ส่งมอบร่วมกัน</p>
+<p><a href="../episodes/ep22_babymonster_seven/anim/final_run.log">บันทึก EP22</a> ใช้รอบล่าสุดของแต่ละช็อต ประมาณเวลา S3 ตามสัดส่วน 186 เฟรมจาก 155 เฟรมที่มีเวลา รวมประมาณ 33,794 วินาทีสำหรับ 1,984 เฟรม</p>
+<p><a href="../episodes/ep23_babymonster_thai_two/anim/final_run.log">บันทึก EP23</a> ใช้ช่วงตั้งแต่เริ่มเรนเดอร์แต่ละช็อตจนเกรดสีจบ รวม 28,690 วินาทีสำหรับ 1,716 เฟรม เมื่อนับเวลารันคำสั่งระหว่างช็อตด้วย ต่างกันเพียงไม่กี่วินาที</p>
+<p><a href="../episodes/ep24_rami/episode_v2/README.md">ตัวอย่าง EP24 V2</a> ใช้ภาพหลักกับข้อมูลความลึก กล้องและแสงเปลี่ยนต่อเนื่องระหว่างซับ</p>
+</details>
+<footer><a href="WORKFLOW.md">คู่มือทำคลิป NUBU</a> &nbsp;·&nbsp; เปิดใช้ได้ในเครื่อง &nbsp;·&nbsp; ธ.ค. 2569</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const t22=[4295,2074,3146,3384,3194,2230,3810,3434,2938,3162,2127],t23=[4905,2870,1998,2036,2437,3608,10836]
+const sum=a=>a.reduce((u,v)=>u+v,0)
+const lo=sum(t23)/1716,hi=sum(t22)/1984
+
+const pair=(a,b)=>{const x=Math.round(a/60),y=Math.round(b/60),p=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');return x===y?p(x):p(x)+'–'+p(y)}
+for(const [name,desc,base,left,p] of [
+ ['เก้าอี้ EP22','สามช็อต · 21.1 วิ',t22[3]+t22[4]+t22[10],t22[4],7],
+ ['EP22','ทั้งตอน · 66.1 วิ',sum(t22),sum([0,1,2,4,6,8].map(i=>t22[i])),11],
+ ['EP23','ทั้งตอน · 57.2 วิ',sum(t23),sum(t23)-t23[1],1]]){
+ const row=el('cases').insertRow();row.insertCell().innerHTML=name+'<span class="sub">'+desc+'</span>'
+ row.insertCell().textContent=pair(base,base);row.insertCell().textContent=pair(left+60*p,left+180*p)
+}
+function update(){
+ const len=el('len'),heavy=el('heavy'),plates=el('plates')
+ const valid=len.value!==''&&len.validity.valid
+ if(valid)heavy.max=len.value
+ const n=Number(len.value),h=Number(heavy.value)
+ plates.disabled=valid&&h===n
+ el('heavyLabel').textContent=h+' วินาที'
+ if(!valid||(!plates.disabled&&(plates.value===''||!plates.validity.valid))){
+ el('status').textContent='กรอกจำนวนเต็ม ความยาว 1–3,600 วินาที และภาพหลัก 1–500 ภาพ'
+ for(const id of ['old','hybrid','saved'])el(id).textContent='—'
+ for(const id of ['oldBar','newBar','savedBar'])el(id).style.width='0%'
+ return
+ }
+ const p=plates.disabled?0:+plates.value
+ el('status').textContent='Cycles เต็ม '+(h*30).toLocaleString('th-TH')+' เฟรม  ·  ขยับจากภาพหลัก '+(n-h)+' วินาที  ·  '+p+' ภาพ'
+ const a=lo*n*30,b=hi*n*30,c=lo*h*30+p*60,d=hi*h*30+p*180,s=lo*(n-h)*30-p*180,t=hi*(n-h)*30-p*60
+ el('old').textContent=pair(a,b)
+ el('hybrid').textContent=pair(c,d)
+ el('difference').textContent=t<0?'ใช้เพิ่ม':s<0?'ผลต่าง':'ประหยัด'
+ el('saved').textContent=t<0?pair(-t,-s):s<0?'ใกล้เคียงกัน':pair(s,t)
+ const scale=100/Math.max(a+b,c+d)
+ for(const [name,v] of [['oldBar',a+b],['newBar',c+d],['savedBar',Math.max(0,s+t)]])el(name).style.width=(scale*v)+'%'
+}
+document.querySelectorAll('input').forEach(i=>i.oninput=update)
+document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{el('heavy').value=b.dataset.time==='all'?el('len').value:b.dataset.time;update()})
+el('reset').onclick=()=>{el('len').value=60;el('heavy').max=60;el('heavy').value=20;el('plates').value=8;update()}
+update()
+</script>
+</html>

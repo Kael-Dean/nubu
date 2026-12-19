@@ -43,7 +43,10 @@ const server = http.createServer((req, res) => {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on('console', m => { if (m.type() === 'error') console.log('[page]', m.text()); });
   const riv = opt('riv', 'character/rive/export/nubu.riv').replace(/\\/g, '/').replace(/^\/+/, '');
-  await page.goto(`http://127.0.0.1:${port}/pipeline/render.html?w=${W}&h=${H}&src=${encodeURIComponent('/' + riv)}`);
+  const skinDir = opt('skin', ''), skin = {};
+  if (skinDir) for (const f of fs.readdirSync(skinDir).filter(f => f.endsWith('.png'))) skin[f.slice(0, -4)] = fs.readFileSync(path.join(skinDir, f)).toString('base64');
+  await page.goto(`http://127.0.0.1:${port}/pipeline/render.html?w=${W}&h=${H}&src=${encodeURIComponent('/' + riv)}&skin=${encodeURIComponent(Object.keys(skin).join(','))}`);
+  // --skin <dir>: PNGs named like images in the .riv replace them (outfit recolours, e.g. character/layers/costume/got7/rive_front on round11 outfit 2)
   // the runtime loads asynchronously; keep stepping the fake clock until onLoad fires
   for (let i = 0; i < 600; i++) {
     const s = await page.evaluate(() => { window.__step(1 / 60); return { ready: window.__ready, err: window.__error }; });
@@ -54,8 +57,16 @@ const server = http.createServer((req, res) => {
   if (!(await page.evaluate(() => window.__ready))) throw new Error('Rive did not load');
   if (!(await page.evaluate(() => window.__vm))) throw new Error('no view model instance bound (autoBind)');
 
+  if (skinDir) await page.evaluate(i => window.__mouth(i), skin);
+
   const events = (timeline.events || []).slice().sort((a, b) => a.t - b.t);
   const total = Math.round(timeline.duration * FPS);
+  // v3 mouth (2026-12-10): timelines with a `mouth` track draw one morphing mouth; --old-mouth keeps the 11 swapped pictures
+  const ME = require('./mouth-engine');
+  const mouthKeys = args.includes('--old-mouth') ? [] : events.filter(e => e.set && 'mouth' in e.set).map(e => ({ t: e.t, m: e.set.mouth }));
+  const mouth = mouthKeys.length ? { sh: await ME.loadShapes(), at: ME.makeClock(mouthKeys, audio ? ME.loudness(ffmpeg, path.resolve(audio), FPS) : null), key: '', on: false } : null;
+  let lastViseme = -1;
+  for (const e of events) if (e.set) delete e.set.mouth;
   let ei = 0;
   const canvas = await page.$('#c');
   // frames before --from: step Rive in batches inside the page (no screenshots, few round trips)
@@ -70,6 +81,16 @@ const server = http.createServer((req, res) => {
     const t = f / FPS;
     const due = [];
     while (ei < events.length && events[ei].t <= t + 1e-6) due.push(events[ei++]);
+    if (mouth) {
+      const st = mouth.at(t);
+      for (const e of due) if (e.set && 'viseme' in e.set) { lastViseme = e.set.viseme; delete e.set.viseme; }
+      const on = !!st && lastViseme !== -1;                     // viseme -1 = the expression's own mouth
+      due.push({ set: { viseme: on ? 2 : -1 } });
+      if (on) {
+        const F = await ME.sprite(mouth.sh, st, 'front');
+        if (F.key !== mouth.key) { mouth.key = F.key; const S = await ME.sprite(mouth.sh, st, 'side'); await page.evaluate(i => window.__mouth(i), { mouth_a_wide: F.png.toString('base64'), '34_mouth_a_wide': S.png.toString('base64') }); }
+      }
+    }
     await page.evaluate(({ due, dt, first }) => {
       for (const e of due) {
         if (e.set) for (const [k, v] of Object.entries(e.set)) window.__set(k, v);

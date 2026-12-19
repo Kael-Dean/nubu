@@ -6,12 +6,12 @@
   /* subtitles: one ink strip per line (caption tape), looped body face, paper text */
   #sub { position: absolute; display: none; text-align: center; font-family: var(--font-body); font-weight: 700;
     line-height: 1.62; white-space: nowrap; padding: 0 2px; }
-  #sub .ln { background: oklch(0.2 0.06 302 / 0.94); color: var(--on-bg); padding: 0.06em 0.36em 0.14em;
+  #sub .ln { background: var(--sub-bg, oklch(0.2 0.06 302 / 0.94)); color: var(--on-bg); padding: 0.06em 0.36em 0.14em;
     border-radius: 0.16em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
     box-shadow: 0 8px 18px oklch(0.1 0.05 302 / 0.35); }
   /* source tag: small ink slip, top-left */
   #tag { position: absolute; display: none; align-items: flex-start; gap: 12px; font-family: var(--font-body); font-weight: 600;
-    color: var(--on-bg); background: oklch(0.2 0.06 302 / 0.9); border-radius: 6px; padding: 2px 16px 5px 12px; line-height: 1.5; max-width: 900px; }
+    color: var(--on-bg); background: var(--tag-bg, oklch(0.2 0.06 302 / 0.9)); border-radius: 6px; padding: 2px 16px 5px 12px; line-height: 1.5; max-width: 900px; }
   #tag svg { flex: none; margin-top: 0.3em; color: var(--accent); }
   #meas { position: absolute; visibility: hidden; white-space: nowrap; font-family: var(--font-body); font-weight: 700; }
 </style></head>
@@ -29,34 +29,49 @@ window.renderState = async function (s) {
   if (s.sub) {
     const fs = s.sub.fontSize || 46;
     meas.style.fontSize = fs + 'px'; sub.style.fontSize = fs + 'px';
-    const toks = s.sub.tokens;
-    const pad = fs * 0.72;
-    const width = (arr) => { meas.textContent = arr.join(' '); return meas.getBoundingClientRect().width; };
-    let lines = [toks];
-    // one line when it fits the band (a one-word second line reads worse than a slightly wider strip)
-    if (width(toks) > s.sub.maxW - 6 - pad && toks.length > 1) {
+    // Lines break ONLY between words (owner 2026-11-28: never "ติดตา|ม"). Tokens are the voice's space-separated phrases;
+    // each is cut into words with Intl.Segmenter('th') — protected names stay whole — and a line may end only at a word
+    // boundary. If a line is still too wide the font shrinks; the browser's own Thai wrapping is never used.
+    const KEEP = [...(s.sub.keep || []), 'นูบุ', 'ราชมังคลากีฬาสถาน', 'ราชมังฯ', 'K-POP', 'BTS', 'ARMY', 'NUBU'];
+    const seg = new Intl.Segmenter('th', { granularity: 'word' });
+    const units = [];
+    s.sub.tokens.forEach((tk, ti) => {
+      const parts = []; let rest = tk;
+      while (rest.length) { let hit = null; for (const k of KEEP) { const i = rest.indexOf(k); if (i >= 0 && (!hit || i < hit.i)) hit = { i, k }; }
+        if (!hit) { parts.push(...[...seg.segment(rest)].map((x) => x.segment)); break; }
+        if (hit.i) parts.push(...[...seg.segment(rest.slice(0, hit.i))].map((x) => x.segment)); parts.push(hit.k); rest = rest.slice(hit.i + hit.k.length); }
+      // glue marks/punctuation/digit groups onto the previous word
+      parts.forEach((p, j) => { const prev = units[units.length - 1]; if (j > 0 && prev && /^[\sะ-๎.,!?…~)\]ๆฯ]+$/.test(p)) prev.t += p; else units.push({ t: p, sp: j === 0 && ti > 0 }); });
+    });
+    const join = (arr) => arr.map((u, i) => (i > 0 && u.sp ? ' ' : '') + u.t).join('');
+    const pad = fs * 0.72, maxW = s.sub.maxW - 6 - pad;
+    const width = (arr) => { meas.textContent = join(arr); return meas.getBoundingClientRect().width; };
+    let lines = [units];
+    if (width(units) > maxW && units.length > 1) {
+      // break priority: 1) the voice's own spaces; 2) inside a phrase only right before a function word or a protected
+      // name ("ติดตาม|นูบุ", "ความสุข|ให้กัน"), so compounds like "แบ่งปัน", "การเดินทาง" never split; 3) any word boundary.
+      const FN = ['ที่', 'ของ', 'กับ', 'ให้', 'ไป', 'มา', 'ได้', 'และ', 'แต่', 'เพราะ', 'ว่า', 'จะ', 'ก็', 'ใน', 'ด้วย', 'เป็น', 'ไม่', 'อยู่', 'ไว้', 'แล้ว', 'หรือ', 'จาก', 'เมื่อ', 'ถ้า', 'คือ', 'กัน', 'เลย', 'นะ', 'ครับ', 'ค่ะ', 'ซึ่ง', 'โดย', 'ทุก', 'อีก', 'ยัง', 'คง', 'จน', 'ถึง', 'ผ่าน', 'สำหรับ'];
+      const rank = (i) => units[i].sp ? 0 : (FN.some((f) => units[i].t.startsWith(f)) || KEEP.includes(units[i].t)) ? 1 : 2;
       let best = null;
-      for (let i = 1; i < toks.length; i++) {
-        const a = toks.slice(0, i), b = toks.slice(i);
-        const m = Math.max(width(a), width(b));
-        if (!best || m < best.m) best = { m, a, b };
+      for (const tier of [0, 1, 2]) {
+        for (let i = 1; i < units.length; i++) { if (rank(i) > tier) continue;
+          const a = units.slice(0, i), b = units.slice(i); const m = Math.max(width(a), width(b));
+          if (!best || m < best.m) best = { m, a, b }; }
+        if (best && (best.m <= maxW || tier >= 1)) break; // tier 1 that does not fit → shrink the font rather than split a word pair ("การเดิน|ทาง")
       }
       lines = [best.a, best.b];
-      // a short orphan line ("แล้ว"): set the cue a little smaller on one line instead (never below 88 %)
       const wa = width(best.a), wb = width(best.b);
-      const k = (s.sub.maxW - 6 - pad) / width(toks);
+      const k = maxW / width(units);
       if (Math.min(wa, wb) < 0.3 * Math.max(wa, wb) && k >= 0.88) {
-        lines = [toks];
+        lines = [units];
         sub.style.fontSize = Math.floor(fs * k) + 'px'; meas.style.fontSize = Math.floor(fs * k) + 'px';
       }
     }
+    // still too wide → shrink the whole cue (never let the browser break inside a word)
+    const widest = Math.max(...lines.map(width));
+    if (widest > maxW + 0.5) { const f = Math.floor(parseFloat(sub.style.fontSize) * maxW / widest); sub.style.fontSize = f + 'px'; meas.style.fontSize = f + 'px'; }
     sub.style.whiteSpace = 'nowrap'; sub.style.width = 'auto'; sub.style.textWrap = '';
-    if (lines.some((l) => width(l) > s.sub.maxW - 6 - pad + 0.5)) {
-      // a single phrase is too long: let Chromium's Thai dictionary line-breaker wrap it
-      sub.style.whiteSpace = 'normal'; sub.style.wordBreak = 'normal'; sub.style.textWrap = 'balance';
-      sub.style.width = s.sub.maxW + 'px';
-      sub.innerHTML = `<span class="ln">${toks.join(' ')}</span>`;
-    } else sub.innerHTML = lines.map((l) => `<span class="ln">${l.join(' ')}</span>`).join('<br>');
+    sub.innerHTML = lines.map((l) => `<span class="ln">${join(l)}</span>`).join('<br>');
     sub.style.display = 'block';
     const r = sub.getBoundingClientRect();
     sub.style.left = (s.W / 2 - r.width / 2) + 'px';
@@ -67,7 +82,7 @@ window.renderState = async function (s) {
     tag.style.fontSize = (s.tag.fontSize || 22) + 'px';
     tag.style.display = 'flex';
     const r = tag.getBoundingClientRect();
-    tag.style.left = s.tag.x + 'px';
+    tag.style.left = (s.tag.x === 'center' ? Math.round((s.W - r.width) / 2) : s.tag.x) + 'px'; // x:'center' (EP04)
     tag.style.top = (s.tag.top != null ? s.tag.top : s.H - s.tag.bottom - r.height) + 'px';
   }
   const out = {};

@@ -1,0 +1,1 @@
+{"duration":6,"defaults":{"stance":"natural","gesture":"none","expression":"neutral","headTurn":0,"talking":false,"bow":false},"events":[{"t":1.5,"set":{"expression":"touched"}},{"t":3.0,"set":{"gesture":"fingerHeart"}}]}
