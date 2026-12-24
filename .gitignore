@@ -21,3 +21,6 @@ node_modules/
 /assets/licensed-media/**/_candidates/
 # over GitHub's 100 MB file limit (keep local / OneDrive)
 /assets/stock/cine/ep02_shotB.mp4
+
+# ผลสแกนข่าวรายวัน: หัวข่าวและลิงก์ของสื่ออื่น ใช้ในเครื่องเท่านั้น
+/news/
